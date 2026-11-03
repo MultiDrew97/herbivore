@@ -19,7 +19,7 @@ const compat = new FlatCompat({
 })
 
 export default defineConfig([
-	...baseCfg,
+	baseCfg,
 	{
 		basePath: './src',
 		files: ['**/*.{js,jsx,ts,tsx}'],
