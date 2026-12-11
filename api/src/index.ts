@@ -92,22 +92,24 @@ const DEFAULT_API_CONFIG: HerbAPIConfig = Object.freeze<HerbAPIConfig>({
 	urlEncoding: true,
 	urlEncodingConfig: DEFAULT_URL_ENCONDING_CONFIG,
 	notFoundHandler: (_, res) => {
-		res.status(constants.HTTP_STATUS_NOT_FOUND).json({
-			message: 'Not sure where that is, brother ☹️',
-		})
+		res.status(constants.HTTP_STATUS_NOT_FOUND).json(
+			createErrorResponse(constants.HTTP_STATUS_NOT_FOUND, 'Not sure where that is, brother ☹️')
+		)
 	},
 	errorHandler: (err, _req, res, _next) => {
+		let msg
 		let code = constants.HTTP_STATUS_INTERNAL_SERVER_ERROR
-		let message = err.message ?? 'Unknown error occured'
 
 		switch (true) {
 			case err instanceof AuthenticationError:
 			case err instanceof AuthorizationError:
 				code = constants.HTTP_STATUS_UNAUTHORIZED
 				break
+			default:
+				msg = 'Unknown error occured'
 		}
 
-		res.status(code).json({ message, cause: err })
+		res.status(code).json(createErrorResponse(code, msg ?? err.message))
 	},
 })
 
@@ -151,7 +153,7 @@ export function createHerbAPI(cfg: Partial<HerbAPIConfig>): Express {
 
 	config.routes &&
 		RegisterControllers(...config.routes).forEach(({ path: pfx, router: rtr }) =>
-			api.use(join(config.root!, pfx), rtr),
+			api.use(join(config.root!, pfx), rtr)
 		)
 
 	config.postRouteMiddleware?.forEach((post) => api.use(post))
@@ -161,4 +163,23 @@ export function createHerbAPI(cfg: Partial<HerbAPIConfig>): Express {
 	config.errorHandler && api.use(config.errorHandler)
 
 	return api
+}
+
+export type SuccessResponse<D = unknown> = { success: true; data?: D }
+export type ErrorResponse = { success: false; code: number; errorMessage: string }
+export type HerbResBody<D = unknown> = SuccessResponse<D> | ErrorResponse
+
+export function createSuccessResponse<D = any>(data?: D): SuccessResponse<D> {
+	return {
+		success: true,
+		data,
+	} as const as SuccessResponse<D>
+}
+
+export function createErrorResponse(code: number, message: string): ErrorResponse {
+	return {
+		success: false,
+		code,
+		errorMessage: message,
+	} as const as ErrorResponse
 }

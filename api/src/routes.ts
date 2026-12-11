@@ -2,6 +2,7 @@ import 'reflect-metadata'
 
 import { type ControllerClass } from '@src'
 import { type RequestHandler, type RequestParamHandler, Router, type RouterOptions } from 'express'
+import { ArgumentError } from '@herbivore/core/utils/errors'
 
 export const PREFIX = Symbol('prefix')
 export const ROUTES = Symbol('routes')
@@ -48,7 +49,7 @@ export type ControllerOptions = RouterOptions & {
 	/**
 	 * The children for the controller. This opens up setting up subpaths (i.e. /api/sub/path)
 	 */
-	children?: Array<ControllerChild> | ControllerClass
+	children?: Array<ControllerChild> | Array<ControllerClass>
 }
 
 /**
@@ -78,13 +79,24 @@ type RouteHandler<M extends Method> = M extends 'param' ? RequestParamHandler : 
  * @param path The path the route is for
  * @returns
  */
-export function Route<M extends Method>(method: M, path: string) {
+export function Route<M extends Method>(method: M, path: string = method === 'param' ? '' : '/') {
 	return <T extends RouteHandler<M>>(
 		target: ControllerClass,
 		handler: symbol | string,
-		_desc: TypedPropertyDescriptor<T>,
+		_desc: TypedPropertyDescriptor<T>
 	) => {
 		const ctor = target.constructor
+
+		/*
+		If the function being defined is a 'param' endpoint, then the p value needs to be defined as a parameter name to watch for. If it is not defined, then throw an error to let the user know that they need to provide a parameter name for the route
+
+		FIXME: Tests
+
+			[ ] Create test to verify this correctly identifies when a param name is provided and not a routing string or empty
+
+		*/
+		if (method === 'param' && (!path || path.match(/^.+\/.+/)))
+			throw new ArgumentError('Must provide a parameter name for param routes')
 		/*
 			FIXME: Scalability
 
@@ -115,12 +127,14 @@ type RouteDefinition = { path: string; router: Router }
  *
  * @see {@link ControllerClass}
  */
-function getExpressRouter(controller: ControllerClass): RouteDefinition {
+function genExpressRouter(controller: ControllerClass): RouteDefinition {
 	const pfx: string = Reflect.getMetadata(PREFIX, controller)
 	const ctrl = new controller()
 	const { children, preRoute: pre, ...opts }: ControllerOptions = Reflect.getMetadata(ROUTE_OPTIONS, controller) ?? {}
 	const rts: RouteConfig[] = Reflect.getMetadata(ROUTES, controller) ?? []
 	const rtr = Router(opts)
+
+	if (!pfx) throw new ArgumentError('Routes must be defined from within a Controller')
 
 	console.info(`Registering '${pfx}' with ${rts.length} endpoints...`)
 	console.debug(rts)
@@ -149,15 +163,15 @@ function getExpressRouter(controller: ControllerClass): RouteDefinition {
 	console.debug('Number of Children: ', children?.length ?? 0)
 	children?.forEach((child: ControllerChild | ControllerClass) => {
 		const cls: boolean = 'path' in child
-		let info = getExpressRouter(cls ? child.controller : child)
+		const info = genExpressRouter(cls ? child.controller : child)
 		/*
 			FIXME: Configuration
 
 				[x] Parse through children to add them in below pattern:
 
 			*/
-		console.debug(info)
 		console.debug(cls ? child.path : info.path)
+		console.debug(info)
 		rtr.use(cls ? child.path : info.path, info.router)
 	})
 	return { path: pfx, router: rtr }
@@ -173,5 +187,5 @@ function getExpressRouter(controller: ControllerClass): RouteDefinition {
 export function RegisterControllers(...controllers: Array<ControllerClass>) {
 	console.info(`Registering ${controllers.length} controller(s)...`)
 
-	return controllers.map(getExpressRouter)
+	return controllers.map(genExpressRouter)
 }
