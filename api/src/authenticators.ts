@@ -6,13 +6,13 @@ import { RequestHandler } from 'express'
 import { IncomingHttpHeaders } from 'http2'
 
 type AuthType = 'basic' | 'token'
-type Auth = IAuth | string
+type Auth = Required<Pick<IAuth, 'username' | 'password'>> | string
 export type AuthenticatorFactory<T> = (cfg: T) => AuthenticationMiddleware
 function getAuth(type: AuthType, headers: IncomingHttpHeaders): Auth {
 	if (!headers.authorization) throw new AuthenticationError('No auth provided')
 
 	switch (type) {
-		case 'basic':
+		case 'basic': {
 			console.debug('Provided Header: ', headers.authorization)
 			if (!/Basic\s.+/.test(headers.authorization))
 				throw new AuthenticationError(`Improper authentication provided`)
@@ -20,6 +20,7 @@ function getAuth(type: AuthType, headers: IncomingHttpHeaders): Auth {
 			const [username, password] = decode(headers.authorization.split(/\s/)[1]).split(':')
 
 			return { username, password }
+		}
 		case 'token':
 			if (!/Bearer\s.+/.test(headers.authorization))
 				throw new AuthenticationError(`Improper authentication provided`)
@@ -43,7 +44,7 @@ type EncryptedBasicAuthConfig = {
  * The config for creating a credential based authenticator middleware
  */
 export type BasicAuthConfig = (UnencryptedBasicAuthConfig | EncryptedBasicAuthConfig) & {
-	credentials: IAuth
+	credentials: Required<Pick<IAuth, 'username' | 'password'>> & Pick<IAuth, 'salt'>
 }
 /**
  * A factory for creating a new credentials based authenticor middleware.
@@ -57,7 +58,7 @@ export type BasicAuthConfig = (UnencryptedBasicAuthConfig | EncryptedBasicAuthCo
  * @throws ConfigError
  */
 export const BasicAuthMiddlewareFactory: AuthenticatorFactory<BasicAuthConfig> = (
-	cfg: BasicAuthConfig,
+	cfg: BasicAuthConfig
 ): AuthenticationMiddleware => {
 	console.info('Validating basic config...')
 	console.debug('Invalid? ', cfg.encrypted && !cfg.encrypt)
@@ -120,20 +121,21 @@ export function TokenAuthMiddlewareFactory(cfg: TokenAuthConfig): Authentication
 	console.info('Validating token config...')
 	if (cfg.genPath && !cfg.genToken)
 		throw new ConfigError(
-			'Must provide a middleware function to handle generating a token if providing a token generation path',
+			'Must provide a middleware function to handle generating a token if providing a token generation path'
 		)
 	if (cfg.genToken && !cfg.genPath)
 		throw new ConfigError(
-			'Must provide a token generation path if providing a token generation middleware function',
+			'Must provide a token generation path if providing a token generation middleware function'
 		)
 	// Run config validation for this authenticator
 	console.info('Valid token config')
 
 	return (req, res, next) => {
 		try {
-			if (cfg.genPath && req.path == cfg.genPath) {
+			if (cfg.genPath && req.path == cfg.genPath && cfg.genToken) {
 				console.debug('Token generation path reached')
-				cfg.genToken && cfg.genToken(req, res, next)
+
+				cfg.genToken(req, res, next)
 				return
 			}
 
