@@ -127,7 +127,7 @@ type RouteDefinition = { path: string; router: Router }
  *
  * @see {@link ControllerClass}
  */
-function genExpressRouter(controller: ControllerClass): RouteDefinition {
+export function registerController(controller: ControllerClass): RouteDefinition {
 	const pfx: string = Reflect.getMetadata(PREFIX, controller)
 	const ctrl = new controller()
 	const { children, preRoute: pre, ...opts }: ControllerOptions = Reflect.getMetadata(ROUTE_OPTIONS, controller) ?? {}
@@ -163,7 +163,7 @@ function genExpressRouter(controller: ControllerClass): RouteDefinition {
 	console.debug('Number of Children: ', children?.length ?? 0)
 	children?.forEach((child: ControllerChild | ControllerClass) => {
 		const cls: boolean = 'path' in child
-		const info = genExpressRouter(cls ? child.controller : child)
+		const info = registerController(cls ? child.controller : child)
 		/*
 			FIXME: Configuration
 
@@ -184,8 +184,8 @@ function genExpressRouter(controller: ControllerClass): RouteDefinition {
  *
  * @see {@link ControllerClass}
  */
-export function RegisterControllers(...controllers: Array<ControllerClass>) {
+function RegisterControllers(...controllers: Array<ControllerClass>) {
 	console.info(`Registering ${controllers.length} controller(s)...`)
 
-	return controllers.map(genExpressRouter)
+	return controllers.map(registerController)
 }

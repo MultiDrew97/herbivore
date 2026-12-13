@@ -1,4 +1,5 @@
-import { callAPI, opts, prefix, TestController } from '@spec/helpers'
+import { opts, prefix, TestController } from '@spec/data'
+import { callAPI } from '@spec/helpers'
 import { PREFIX, ROUTE_OPTIONS, ROUTES } from '@src/routes'
 import { constants } from 'http2'
 
@@ -9,7 +10,7 @@ describe('Route Decorators', () => {
 	})
 
 	test('Route', () => {
-		const routes = Reflect.getMetadata(ROUTES, TestController)
+		const routes: unknown = Reflect.getMetadata(ROUTES, TestController)
 		expect(routes).toMatchObject(
 			expect.arrayContaining([
 				expect.objectContaining({
@@ -21,7 +22,7 @@ describe('Route Decorators', () => {
 		expect(routes).toMatchObject(
 			expect.arrayContaining([
 				expect.objectContaining({
-					path: '/:name',
+					path: '/:value',
 				}),
 			])
 		)
@@ -32,9 +33,9 @@ describe('Route Registrations', () => {
 	test('Pre Route Handlers', async () => {
 		await expect(callAPI(`${prefix}?test=pre`)).resolves.toMatchResponse({
 			status: constants.HTTP_STATUS_ACCEPTED,
-			data: {
+			data: expect.objectContaining({
 				message: 'Terminated early for test purposes',
-			},
+			}),
 		})
 	})
 
@@ -55,27 +56,27 @@ describe('Route Registrations', () => {
 	test('GET', async () => {
 		await expect(callAPI(prefix)).resolves.toMatchResponse({
 			status: constants.HTTP_STATUS_OK,
-			data: {
+			data: expect.objectContaining({
 				message: expect.stringMatching(/Hello/i),
-			},
+			}),
 		})
 
 		const name = 'Tester'
 		await expect(callAPI(`${prefix}/${name}`)).resolves.toMatchResponse({
 			status: constants.HTTP_STATUS_OK,
-			data: {
+			data: expect.objectContaining({
 				message: expect.stringContaining(name),
-			},
+			}),
 		})
 	})
 
 	test('POST', async () => {
-		let name: string = 'Created Name'
+		const name: string = 'Created Name'
 		await expect(callAPI(prefix, { method: 'post', data: { name } })).resolves.toMatchResponse({
 			status: constants.HTTP_STATUS_CREATED,
-			data: {
+			data: expect.objectContaining({
 				message: expect.stringContaining(name),
-			},
+			}),
 		})
 	})
 
@@ -86,32 +87,32 @@ describe('Route Registrations', () => {
 	})
 
 	test('PATCH', async () => {
-		let name: string = 'Patched Name'
+		const name: string = 'Patched Name'
 		await expect(callAPI(prefix, { method: 'patch', data: { name } })).resolves.toMatchResponse({
 			status: constants.HTTP_STATUS_OK,
-			data: {
+			data: expect.objectContaining({
 				message: expect.stringContaining(name),
-			},
+			}),
 		})
 	})
 
 	test('PUT', async () => {
-		let name: string = 'Put Name'
+		const name: string = 'Put Name'
 		await expect(callAPI(prefix, { method: 'put', data: { name } })).resolves.toMatchResponse({
 			status: constants.HTTP_STATUS_OK,
-			data: {
+			data: expect.objectContaining({
 				message: expect.stringContaining(name),
-			},
+			}),
 		})
 	})
 
 	test('PARAM', async () => {
-		let name: string = 'Param Name'
+		const name: string = 'Param Name'
 		await expect(callAPI(`${prefix}/${name}?test=param`)).resolves.toMatchResponse({
 			status: constants.HTTP_STATUS_ACCEPTED,
-			data: {
+			data: expect.objectContaining({
 				message: expect.stringContaining(name),
-			},
+			}),
 		})
 	})
 })

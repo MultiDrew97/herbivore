@@ -1,5 +1,5 @@
 import { createHerbAPI } from '@src'
-import { TestController } from '@spec/helpers'
+import { TestController } from '@spec/data'
 
 test('API Creation', () => {
 	function create() {

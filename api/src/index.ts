@@ -1,5 +1,5 @@
 import { AuthenticationError, AuthorizationError, CustomError } from '@herbivore/core/utils/errors'
-import { RegisterControllers } from '@src/routes'
+import { registerController } from '@src/routes'
 import { OptionsJson, OptionsUrlencoded } from 'body-parser'
 import express, { ErrorRequestHandler, Express, json, RequestHandler, urlencoded } from 'express'
 import helmet, { HelmetOptions } from 'helmet'
@@ -143,24 +143,28 @@ export function createHerbAPI(cfg: Partial<HerbAPIConfig>): Express {
 
 	api.use(helmet(config.helmetConfig))
 
-	config.json && api.use(json(config.jsonConfig))
+	if (config.json) api.use(json(config.jsonConfig))
 
-	config.urlEncoding && api.use(urlencoded(config.urlEncodingConfig))
+	if (config.urlEncoding) api.use(urlencoded(config.urlEncodingConfig))
 
-	config.authenticator && api.use(config.authenticator)
+	if (config.authenticator) api.use(config.authenticator)
 
 	config.preRouteMiddleware?.forEach((pre) => api.use(pre))
 
-	config.routes &&
-		RegisterControllers(...config.routes).forEach(({ path: pfx, router: rtr }) =>
-			api.use(join(config.root!, pfx), rtr)
-		)
+	config.routes?.forEach((r) => {
+		const { path: pfx, router: rtr } = registerController(r)
+		api.use(join(config.root!, pfx), rtr)
+	})
+	// if (config.routes && config.routes.length > 0)
+	// 	RegisterControllers(...config.routes).forEach(({ path: pfx, router: rtr }) =>
+	// 		api.use(join(config.root!, pfx), rtr)
+	// 	)
 
 	config.postRouteMiddleware?.forEach((post) => api.use(post))
 
-	config.notFoundHandler && api.use(config.notFoundHandler)
+	if (config.notFoundHandler) api.use(config.notFoundHandler)
 
-	config.errorHandler && api.use(config.errorHandler)
+	if (config.errorHandler) api.use(config.errorHandler)
 
 	return api
 }
