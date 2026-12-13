@@ -1,3 +1,4 @@
-import { silenceLogs } from '@spec/helpers'
+import '@base/setup'
+import { silenceLogs } from '@base/helpers'
 
-silenceLogs('debug', 'warn', 'info', 'log')
+silenceLogs('warn', 'info', 'log')

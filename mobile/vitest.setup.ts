@@ -1,9 +1,10 @@
-// import { silenceLogs } from '@spec/helpers'
-// silenceLogs('debug', 'warn', 'info', 'log')
-
+import '@base/setup'
 import { createElement } from 'react'
 import { vi } from 'vitest'
 import { type Theme } from 'expo-router'
+import { silenceLogs } from '@spec/helpers'
+
+silenceLogs('debug', 'warn', 'info', 'log')
 
 vi.mock('expo-symbols', () => ({
 	SymbolView: (props: import('expo-symbols').SymbolViewProps) => createElement('View', props),
