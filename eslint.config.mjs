@@ -1,39 +1,45 @@
 import { defineConfig } from 'eslint/config'
-import tsParser from '@typescript-eslint/parser'
-import { fixupConfigRules, fixupPluginRules } from '@eslint/compat'
 import { fileURLToPath } from 'node:url'
-import { FlatCompat } from '@eslint/eslintrc'
-import path from 'node:path'
-import js from '@eslint/js'
-import tsLint from '@typescript-eslint/eslint-plugin'
+import { dirname } from 'node:path'
+import { configs, parser } from 'typescript-eslint'
 
 const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
-const compat = new FlatCompat({
-	baseDirectory: __dirname,
-	recommendedConfig: js.configs.recommended,
-	allConfig: js.configs.all,
-})
+
+const FILE_PATHS_MAP = {
+	root: dirname(__filename),
+	source: '**/src/**/*.{js,jsx,ts,tsx}',
+	tests: '**/spec/*.{ts,js,tsx,jsx}',
+	nodeModules: '**/node_modules',
+}
+
 export default defineConfig([
 	{
-		files: ['**/src/**/*.{js,jsx,ts,tsx}'],
-		extends: fixupConfigRules(compat.extends('eslint:recommended', 'plugin:@typescript-eslint/recommended')),
-		plugins: {
-			'@typescript-eslint': fixupPluginRules(tsLint),
-		},
+		// Globally ignore node_modules explicitly so it isn't accidelty brought
+		// in by any lint config changes
+		ignores: [FILE_PATHS_MAP.nodeModules],
+	},
+	{
+		basePath: FILE_PATHS_MAP.root,
+		files: [FILE_PATHS_MAP.source],
+		extends: [...configs.recommendedTypeCheckedOnly],
 		languageOptions: {
-			parser: tsParser,
+			parser: parser,
 			ecmaVersion: 'latest',
 			sourceType: 'module',
-
 			parserOptions: {
+				projectService: true,
 				ecmaFeatures: {
 					jsx: true,
 				},
 			},
 		},
 		rules: {
-			'@typescript-eslint/no-explicit-any': 'warn',
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-argument': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'@typescript-eslint/no-unsafe-member-access': 'off',
+			'@typescript-eslint/no-unsafe-*': 'off',
+			'@typescript-eslint/no-explicit-any': 'error',
 			'@typescript-eslint/no-unused-vars': [
 				'warn',
 				{
@@ -41,6 +47,22 @@ export default defineConfig([
 					varsIgnorePattern: '^_',
 				},
 			],
+		},
+	},
+	{
+		basePath: FILE_PATHS_MAP.root,
+		files: [FILE_PATHS_MAP.tests],
+		extends: [configs.recommendedTypeCheckedOnly],
+		languageOptions: {
+			parser: parser,
+			ecmaVersion: 'latest',
+			sourceType: 'module',
+			parserOptions: {
+				projectService: true,
+				ecmaFeatures: {
+					jsx: true,
+				},
+			},
 		},
 	},
 ])
