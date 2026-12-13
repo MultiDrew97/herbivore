@@ -1,12 +1,10 @@
 // Contains custom matchers and Vitest customizations
 import 'vitest'
 import { type AxiosResponse } from 'axios'
-
-interface CustomMatchers<R = unknown> {
-	toMatchResponse<T extends AxiosResponse = AxiosResponse>(expected: Partial<T>): R
-}
+import { Assertion } from 'vitest'
 
 declare module 'vitest' {
-	interface Assertion<T = any> extends CustomMatchers<T> {}
-	interface AsymmetricMatchersContaining extends CustomMatchers {}
+	interface Matchers<R extends Promise = Promise<void>, T = unknown> extends CustomMatchers {
+		toMatchResponse: <E extends AxiosResponse>(expected: Partial<E>) => R
+	}
 }

@@ -6,8 +6,8 @@ export default defineProject({
 		tsconfigPaths: true,
 	},
 	test: {
-		name: { label: 'MOBILE', color: 'cyan' },
 		globals: true,
+		name: { label: 'MOBILE', color: 'cyan' },
 		setupFiles: ['./vitest.setup.ts'],
 		globalSetup: ['./vitest.global-setup.mts'],
 	},
