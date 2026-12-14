@@ -62,7 +62,7 @@ export type ControllerOptions = RouterOptions & {
  */
 export function Controller(pfx: string, opts?: ControllerOptions): ClassDecorator {
 	console.info(`Defining controller for ${pfx}...`)
-	return (target: ControllerClass) => {
+	return (target: ControllerClass): ControllerClass => {
 		console.info(`Defining controller for '${pfx}'...`)
 		Reflect.defineMetadata(PREFIX, pfx, target)
 		Reflect.defineMetadata(ROUTE_OPTIONS, opts, target)
@@ -161,7 +161,7 @@ export function registerController(controller: ControllerClass): RouteDefinition
 
 	// Load any provided chilren routers first
 	console.debug('Number of Children: ', children?.length ?? 0)
-	children?.forEach((child: ControllerChild | ControllerClass) => {
+	children?.forEach((child: ControllerClass | ControllerChild) => {
 		const cls: boolean = 'path' in child
 		const info = registerController(cls ? child.controller : child)
 		/*

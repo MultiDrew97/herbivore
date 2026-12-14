@@ -1,10 +1,9 @@
 import { encode } from '@herbivore/core/utils'
 import { AuthenticationError, AuthorizationError } from '@herbivore/core/utils/errors'
-import { baseAxiosOptions } from '@spec/helpers'
+import { IAuth } from '@herbivore/core/utils/interfaces'
 import { type AuthenticationMiddleware, ConfigError } from '@src'
 import { type AuthenticatorFactory, BasicAuthMiddlewareFactory, TokenAuthMiddlewareFactory } from '@src/authenticators'
-import { type AxiosRequestConfig } from 'axios'
-import { request, type Request, Response, response } from 'express'
+import { type Request, Response, response } from 'express'
 import jwt from 'jsonwebtoken'
 
 type AuthenticatorTestConfig<T> = {
@@ -28,27 +27,9 @@ type AuthenticatorConfigTestConfig<T = any> = {
 } & AuthenticatorTestConfig<T> &
 	(BasicAuthTestConfig | TokenAuthTestConfig)
 
-function getOpts(type: string, auth: any) {
-	const opts: AxiosRequestConfig = { ...baseAxiosOptions }
-	switch (type) {
-		case 'basic':
-			opts.withCredentials = true
-			opts.auth = auth
-			break
-		case 'token':
-			opts.headers = {
-				...opts.headers,
-				Authorization: auth,
-			}
-			break
-		default:
-			console.warn(`Authenticators - Valid: Unknown authentication type '${type}'`)
-	}
-	return opts
-}
-
 type AuthType = 'token' | 'basic'
-function createRequest(type: AuthType, auth: any, path?: string) {
+type BasicAuth = Omit<IAuth, 'salt'>
+function createRequest(type: AuthType, auth: string | BasicAuth, path?: string) {
 	const req = {
 		path,
 		headers: {},
@@ -59,7 +40,7 @@ function createRequest(type: AuthType, auth: any, path?: string) {
 			req.headers.authorization = `Basic ${encode(`${auth.username}:${auth.password}`)}`
 			break
 		case 'token':
-			req.headers.authorization = `Bearer ${auth}`
+			req.headers.authorization = `Bearer ${auth as string}`
 			break
 		default:
 			console.warn(`Authenticators - Valid: Unknown authentication type '${type}'`)
@@ -116,13 +97,13 @@ describe.each<AuthenticationTestConfig>([
 		mockNext.mockClear()
 	})
 
-	test('Valid', async () => {
+	test('Valid', () => {
 		authenticator(createRequest(type, valid), response, mockNext)
 		expect(mockNext).toHaveBeenCalledWith()
 	})
 
-	test('Invalid', async () => {
-		for (let invld of invalid) {
+	test('Invalid', () => {
+		for (const invld of invalid) {
 			authenticator(createRequest(type, invld), response, mockNext)
 
 			expect(mockNext).toHaveBeenCalledWith(expect.any(AuthenticationError))
@@ -156,7 +137,7 @@ describe.each<AuthenticatorConfigTestConfig>([
 		expect(() => factory(valid)).not.toThrow()
 	})
 	test('Invalid', () => {
-		for (let invld of invalid) {
+		for (const invld of invalid) {
 			console.debug('Current Invalid: ', invld)
 			expect(() => factory(invld)).toThrow(ConfigError)
 		}
@@ -225,7 +206,7 @@ describe('Token Generation', () => {
 				headers: {},
 			} as Request,
 			response,
-			mockNext,
+			mockNext
 		)
 		const none = mockNext.mock.lastCall!
 		expect(none[0]).toBeInstanceOf(AuthenticationError)

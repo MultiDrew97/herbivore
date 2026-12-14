@@ -4,25 +4,12 @@ import { OptionsJson, OptionsUrlencoded } from 'body-parser'
 import express, { ErrorRequestHandler, Express, json, RequestHandler, urlencoded } from 'express'
 import helmet, { HelmetOptions } from 'helmet'
 import { constants } from 'http2'
-import { merge } from 'lodash'
 import { join } from 'path'
 
 export class ConfigError extends CustomError {}
 
 /** The type of classes that can be used as a controller for the API backend */
 export type ControllerClass = InstanceType<any>
-
-/** The type of function that can be a route handler */
-// export type ExpressRouteHandler = RequestHandler
-/** The type of function that can be an error handler */
-// export type ErrorHandlerMiddleware = (err: any, req: Request, res: Response, next: NextFunction) => void | Promise<void>
-// export type RouteParamHandler = (
-// 	req: Request,
-// 	res: Response,
-// 	next: NextFunction,
-// 	param: string,
-// 	paramName: string
-// ) => void | Promise<void>
 
 /** The type of function that can be an authentication handler */
 export type AuthenticationMiddleware = RequestHandler
@@ -120,17 +107,15 @@ const DEFAULT_API_CONFIG: HerbAPIConfig = Object.freeze<HerbAPIConfig>({
  *
  *
  *
- * @param cfg The config for the API
+ * @param config The config for the API
  * @returns The express app created from the provided config
  *
  * @see {@link HerbAPIConfig}
  *x
  * @throws ConfigError
  */
-export function createHerbAPI(cfg: Partial<HerbAPIConfig>): Express {
+export function createHerbAPI(config: Partial<HerbAPIConfig> = DEFAULT_API_CONFIG): Express {
 	const api: Express = express()
-	const config: HerbAPIConfig = { ...DEFAULT_API_CONFIG }
-
 	/*
 	TODO: Scalability
 
@@ -139,32 +124,31 @@ export function createHerbAPI(cfg: Partial<HerbAPIConfig>): Express {
 	- Use lodash?
 	- Use Pure ts?
 	*/
-	merge(config, cfg)
+	const cfg: HerbAPIConfig = { ...DEFAULT_API_CONFIG, ...config }
 
-	api.use(helmet(config.helmetConfig))
+	api.use(helmet(cfg.helmetConfig))
 
-	if (config.json) api.use(json(config.jsonConfig))
+	if (cfg.json) api.use(json(cfg.jsonConfig))
 
-	if (config.urlEncoding) api.use(urlencoded(config.urlEncodingConfig))
+	if (cfg.urlEncoding) api.use(urlencoded(cfg.urlEncodingConfig))
 
-	if (config.authenticator) api.use(config.authenticator)
+	if (cfg.authenticator) api.use(cfg.authenticator)
 
-	config.preRouteMiddleware?.forEach((pre) => api.use(pre))
+	cfg.preRouteMiddleware?.forEach((pre) => api.use(pre))
 
-	config.routes?.forEach((r) => {
-		const { path: pfx, router: rtr } = registerController(r)
-		api.use(join(config.root!, pfx), rtr)
+	cfg.routes?.map(registerController).forEach(({ path: pfx, router: rtr }) => {
+		api.use(join(cfg.root, pfx), rtr)
 	})
 	// if (config.routes && config.routes.length > 0)
 	// 	RegisterControllers(...config.routes).forEach(({ path: pfx, router: rtr }) =>
 	// 		api.use(join(config.root!, pfx), rtr)
 	// 	)
 
-	config.postRouteMiddleware?.forEach((post) => api.use(post))
+	cfg.postRouteMiddleware?.forEach((prm) => api.use(prm))
 
-	if (config.notFoundHandler) api.use(config.notFoundHandler)
+	if (cfg.notFoundHandler) api.use(cfg.notFoundHandler)
 
-	if (config.errorHandler) api.use(config.errorHandler)
+	if (cfg.errorHandler) api.use(cfg.errorHandler)
 
 	return api
 }
@@ -173,11 +157,11 @@ export type SuccessResponse<D = unknown> = { success: true; data?: D }
 export type ErrorResponse = { success: false; code: number; errorMessage: string }
 export type HerbResBody<D = unknown> = SuccessResponse<D> | ErrorResponse
 
-export function createSuccessResponse<D = any>(data?: D): SuccessResponse<D> {
+export function createSuccessResponse<D = unknown>(data?: D): SuccessResponse<D> {
 	return {
 		success: true,
 		data,
-	} as const as SuccessResponse<D>
+	} as const
 }
 
 export function createErrorResponse(code: number, message: string): ErrorResponse {
@@ -185,5 +169,5 @@ export function createErrorResponse(code: number, message: string): ErrorRespons
 		success: false,
 		code,
 		errorMessage: message,
-	} as const as ErrorResponse
+	} as const
 }
