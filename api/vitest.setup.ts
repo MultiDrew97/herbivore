@@ -1,4 +1,4 @@
 import '@base/setup'
 import { silenceLogs } from '@base/helpers'
 
-silenceLogs('warn', 'info', 'log')
+silenceLogs('warn', 'info', 'log', 'debug')

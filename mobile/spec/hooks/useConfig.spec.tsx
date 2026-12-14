@@ -25,15 +25,15 @@ describe('<ConfigProvider />', () => {
 	test('Read Config', async () => {
 		const { result } = await renderHook(useConfig, { wrapper: ConfigWrapper })
 
-		expect(result.current.current).toBeNull()
+		expect(result.current[0]).toBeNull()
 		const testConfig = {
 			key: 'value',
 		}
 		await act(async () => {
-			result.current.update(testConfig)
+			result.current[1](testConfig)
 		})
 
-		expect(result.current.current).toMatchObject(testConfig)
+		expect(result.current[0]).toMatchObject(testConfig)
 	})
 
 	test('Update Config', async () => {
@@ -42,16 +42,16 @@ describe('<ConfigProvider />', () => {
 
 		const testConfig = { key: 'value' }
 
-		await act(() => configResult.current.update(testConfig))
+		await act(() => configResult.current[1](testConfig))
 
 		expect(JSON.parse(storageResult.current.getString(StorageKeys.Config) ?? 'null')).toMatchObject(testConfig)
 
 		expect(updateHandler).toHaveBeenLastCalledWith(testConfig)
-		expect(configResult.current.current).toMatchObject(testConfig)
+		expect(configResult.current[0]).toMatchObject(testConfig)
 
-		await act(() => configResult.current.update(null))
+		await act(() => configResult.current[1](null))
 
 		expect(updateHandler).toHaveBeenLastCalledWith(null)
-		expect(configResult.current.current).toBeNull()
+		expect(configResult.current[0]).toBeNull()
 	})
 })

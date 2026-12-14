@@ -1,9 +1,9 @@
 import { ProviderError } from '@src/errors'
 import { createContext, PropsWithChildren, SetStateAction, useCallback, useContext, useEffect, useState } from 'react'
-import { StorageKeys, useStorage } from './useStorage'
+import { StorageKeys, useStorage } from '@src/hooks/useStorage'
 
 /* FIXME: Constraint this generification better */
-type Config<T = any> = {
+type Config<T = unknown> = {
 	config: T | null
 	saveConfig: (newConfig: SetStateAction<T>) => void
 }
@@ -14,10 +14,7 @@ export function useConfig() {
 
 	if (!ctx) throw new ProviderError('useConfig must be used from within a ConfigProvider')
 
-	return {
-		current: ctx.config,
-		update: ctx.saveConfig,
-	}
+	return [ctx.config, ctx.saveConfig] as const
 }
 
 type ConfigProviderProps<T> = PropsWithChildren<{
