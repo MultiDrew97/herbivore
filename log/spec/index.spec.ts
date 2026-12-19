@@ -37,7 +37,7 @@ describe('Logger Tests', () => {
 	})
 
 	test('Logging Methods', () => {
-		let logs = new Logger()
+		const logs = new Logger()
 		const spies = []
 		const proto = Object.getPrototypeOf(logs)
 		const methods = Object.getOwnPropertyNames(proto).filter(
@@ -47,8 +47,8 @@ describe('Logger Tests', () => {
 
 		console.debug(methods)
 
-		for (let method of methods) {
-			let idx =
+		for (const method of methods) {
+			const idx =
 				spies.push(
 					vitest.spyOn(logs, method as keyof Logger).mockImplementation((message?: any, ...data: any[]) => {
 						console.info(`${method}: ${message}`, ...data)

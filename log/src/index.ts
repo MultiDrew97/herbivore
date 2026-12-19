@@ -8,14 +8,18 @@ export enum TAGS {
 	error = '[ERROR]',
 	debug = '[DEBUG]',
 	trace = '[TRACE]',
+	time = '[TIME]',
+	timeEnd = '[TIME_END]',
+	timeStamp = '[TIME_STAMP]',
+	timeLog = '[TIME_LOG]',
 }
 
 function parseHeading(heading: string): string {
-	if (!heading || heading === '' || heading === DEFAULT_HEADING) return DEFAULT_HEADING
+	if (!heading || heading === DEFAULT_HEADING || heading === '') return DEFAULT_HEADING
 
 	heading = heading.replaceAll(/[^\da-zA-Z]/g, '').trim()
 
-	return !/\[.+\]/i.test(heading) ? `[${heading}]` : DEFAULT_HEADING
+	return !/\[.+\]/i.test(heading) ? `[${heading}]` : heading
 }
 /*
 MAYBE: Feature
@@ -46,7 +50,7 @@ export default class Logger {
 	 * @param message The message to be printed
 	 * @param data The data to be printed
 	 */
-	log(message?: any, ...data: any[]): void {
+	log(message?: unknown, ...data: unknown[]): void {
 		console.log(`${this.prepHeader(TAGS.log)} `, message, ...data)
 	}
 
@@ -55,7 +59,7 @@ export default class Logger {
 	 * @param message The message to be printed
 	 * @param data The data to be printed
 	 */
-	info(message?: any, ...data: any[]): void {
+	info(message?: unknown, ...data: unknown[]): void {
 		console.info(`${this.prepHeader(TAGS.info)} `, message, ...data)
 	}
 
@@ -64,7 +68,7 @@ export default class Logger {
 	 * @param message The message to be printed
 	 * @param data The data to be printed
 	 */
-	warn(message?: any, ...data: any[]): void {
+	warn(message?: unknown, ...data: unknown[]): void {
 		console.warn(`${this.prepHeader(TAGS.warn)} `, message, ...data)
 	}
 
@@ -73,7 +77,7 @@ export default class Logger {
 	 * @param message The message to be printed
 	 * @param data The data to be printed
 	 */
-	error(message?: any, ...data: any[]): void {
+	error(message?: unknown, ...data: unknown[]): void {
 		console.error(`${this.prepHeader(TAGS.error)} `, message, ...data)
 	}
 
@@ -82,7 +86,7 @@ export default class Logger {
 	 * @param message The message to be printed
 	 * @param data The data to be printed
 	 */
-	debug(message?: any, ...data: any[]): void {
+	debug(message?: unknown, ...data: unknown[]): void {
 		console.debug(`${this.prepHeader(TAGS.debug)} `, message, ...data)
 	}
 
@@ -91,8 +95,24 @@ export default class Logger {
 	 * @param message The message to be printed
 	 * @param data The data to be printed
 	 */
-	trace(message?: any, ...data: any[]): void {
+	trace(message?: unknown, ...data: any[]): void {
 		console.trace(`${this.prepHeader(TAGS.trace)} `, message, ...data)
+	}
+
+	time(label?: string) {
+		console.time(`${this.prepHeader(TAGS.time)}[${label}]`)
+	}
+
+	timeStamp(label?: string) {
+		console.timeStamp(`${this.prepHeader(TAGS.timeStamp)}[${label}]`)
+	}
+
+	timeEnd(label?: string) {
+		console.timeEnd(`${this.prepHeader(TAGS.timeEnd)}[${label}]`)
+	}
+
+	timeLog(label?: string, ...data: unknown[]) {
+		console.timeLog(`${this.prepHeader(TAGS.timeLog)}[${label}]`, ...data)
 	}
 
 	/**
@@ -100,7 +120,7 @@ export default class Logger {
 	 * @private
 	 */
 	private getDate(): string {
-		let date = new Date(Date.now())
+		const date = new Date(Date.now())
 		return `(${date.toLocaleDateString()} - ${date.toLocaleTimeString()}) `.trim()
 	}
 
