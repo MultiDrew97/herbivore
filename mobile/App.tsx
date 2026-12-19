@@ -6,7 +6,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router'
 const values = [
 	{ _id: '1', name: 'Jane Roe' },
 	{ _id: '2', name: 'John Doe' },
-	{ _id: '3', name: 'Naname Sambade' },
+	{ _id: '3', name: 'Noname Sambade' },
 ]
 
 export default function App() {
