@@ -27,7 +27,7 @@ function getAuth(type: AuthType, headers: IncomingHttpHeaders): Auth {
 
 			return headers.authorization.split(/\s/)[1]
 		default:
-			throw new ArgumentError(`Unknown auth type '${type}'`)
+			throw new ArgumentError(`Unknown auth type '${String(type)}'`)
 	}
 }
 
@@ -69,30 +69,33 @@ export const BasicAuthMiddlewareFactory: AuthenticatorFactory<BasicAuthConfig> =
 
 	function validatePassword(password: string) {
 		if (cfg.encrypted && !cfg.encrypt)
-			throw new ConfigError('Must provide an encryption function when using encrypt')
+			throw new ConfigError('Must provide an encryption function when using encrypted credentials')
+		if (cfg.encrypted && !cfg.credentials.salt)
+			throw new ConfigError('Must provide salt value when using encrpyted credentials')
 
 		return cfg.encrypted
 			? cfg.encrypt(password, cfg.credentials.salt) == cfg.credentials.password
 			: password == cfg.credentials.password
 	}
 
-	return (req, _, next) => {
+	return (req, _res, next) => {
 		try {
 			console.info('Validating request with credential based authentication...')
-			console.debug('Provided config: ', cfg)
-			const { username, password } = getAuth('basic', req.headers) as IAuth
+			const { username, password } = getAuth('basic', req.headers) as Exclude<Auth, string>
 
 			console.debug('Provided Username: ', username)
-			console.debug('Config Username: ', cfg.credentials.username)
 			console.debug('Correct? ', username == cfg.credentials.username)
+			console.debug('Password Pre-Encrypted? ', cfg.encrypted)
+			cfg.encrypted && console.debug('Provided Salt', cfg.credentials.salt)
+			cfg.encrypted && console.debug('Provided Password - ', cfg.encrypt(password, cfg.credentials.salt))
 
 			if (username != cfg.credentials.username) throw new AuthenticationError('Invalid username provided')
 
 			if (!password || !validatePassword(password)) throw new AuthenticationError('Invalid password provided')
 
+			console.info(`Request validated with '${username}' credentials`)
 			next()
-		} catch (err: any) {
-			console.error(`BasicAuthenticator - ${err.message}`)
+		} catch (err: unknown) {
 			next(err)
 		}
 	}
@@ -119,6 +122,7 @@ export type TokenAuthConfig = {
  */
 export function TokenAuthMiddlewareFactory(cfg: TokenAuthConfig): AuthenticationMiddleware {
 	console.info('Validating token config...')
+	// Run config validation for this authenticator
 	if (cfg.genPath && !cfg.genToken)
 		throw new ConfigError(
 			'Must provide a middleware function to handle generating a token if providing a token generation path'
@@ -127,8 +131,7 @@ export function TokenAuthMiddlewareFactory(cfg: TokenAuthConfig): Authentication
 		throw new ConfigError(
 			'Must provide a token generation path if providing a token generation middleware function'
 		)
-	// Run config validation for this authenticator
-	console.info('Valid token config')
+	console.debug('Valid token config')
 
 	return (req, res, next) => {
 		try {
@@ -141,13 +144,13 @@ export function TokenAuthMiddlewareFactory(cfg: TokenAuthConfig): Authentication
 
 			console.info('Validating request with token based authentication...')
 
-			const token = getAuth('token', req.headers) as string
+			const token = getAuth('token', req.headers) as Extract<Auth, string>
 
 			if (!cfg.validate(token)) throw new AuthenticationError('Invalid token provided')
 
+			console.info(`Request validated with token`)
 			next()
-		} catch (err: any) {
-			console.error(`TokenAuthenticator - ${err.message}`)
+		} catch (err: unknown) {
 			next(err)
 		}
 	}
